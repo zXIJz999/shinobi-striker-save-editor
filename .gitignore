@@ -1,0 +1,20 @@
+# Build output
+bin/
+obj/
+publish/
+.vs/
+*.user
+
+# Real saves: they hold a player name and a server character ID
+saves/
+*.sav
+*.bak
+docs/*.dump.txt
+docs/Customize_maps.*.txt
+
+# Pak key and files extracted from the game
+work/
+
+# Clean copy for uploading to GitHub
+github/
+github_update/

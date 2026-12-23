@@ -147,6 +147,8 @@ try
         Check(flagMap.Entries.Any(e => (string?)e.Key == "ID_Flag_Master_D31"), "master progression flag injected");
         Check(flagMap.Entries.Any(e => (string?)e.Key == "ID_Flag_Advanced_Attack_01"), "advanced lesson flag injected");
         Check(flagMap.Entries.Any(e => (string?)e.Key == "ID_Flag_Gat_Reward_DLC_1"), "gacha reward flag injected");
+        int hairFlags = flagMap.Entries.Count(e => ((string?)e.Key ?? "").Contains("CustomHair_"));
+        Check(hairFlags >= 100, $"hair flags present: {hairFlags}");
 
         var (f2, _, _) = EditOps.UnlockAll(names, flagMap, counterMap, save.Items);
         Check(f2 == 0, "idempotent: second run sets 0 new flags");

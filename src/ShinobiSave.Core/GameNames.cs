@@ -355,6 +355,17 @@ public sealed class GameNames
         for (int i = 1; i <= 10; i++)
             flags.Add("ID_Flag_Gat_Reward_DLC_" + i);
 
+        for (int i = 1; i <= 100; i++)
+        {
+            flags.Add($"ID_Flag_Open_ML_{i:D3}");
+            flags.Add($"ID_Flag_Clear_ML_{i:D3}");
+        }
+        for (int i = 1; i <= 10; i++)
+        {
+            flags.Add($"ID_Flag_Open_ML_T{i:D3}");
+            flags.Add($"ID_Flag_Clear_ML_T{i:D3}");
+        }
+
         return flags;
     }
 

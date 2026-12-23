@@ -153,6 +153,7 @@ public static class EditOps
         if (cats == UnlockCategory.All && seasons == null) return
             key.StartsWith("ID_Flag_Acquisition_", StringComparison.Ordinal) ||
             key.StartsWith("ID_Flag_Open_", StringComparison.Ordinal) ||
+            key.StartsWith("ID_Flag_Clear_", StringComparison.Ordinal) ||
             key.StartsWith("ID_Flag_DLC_", StringComparison.Ordinal) ||
             key.StartsWith("ID_Flag_BASIC_", StringComparison.Ordinal) ||
             key.StartsWith("ID_Flag_Advanced_", StringComparison.Ordinal) ||
@@ -160,7 +161,7 @@ public static class EditOps
             key.StartsWith("ID_Flag_Gat_Reward_", StringComparison.Ordinal);
 
         string rest = key.StartsWith("ID_Flag_", StringComparison.Ordinal) ? key["ID_Flag_".Length..] : key;
-        foreach (var (prefix, _) in new[] { ("Acquisition_", ""), ("Open_", "") })
+        foreach (var (prefix, _) in new[] { ("Acquisition_", ""), ("Open_", ""), ("Clear_", "") })
             if (rest.StartsWith(prefix, StringComparison.Ordinal)) { rest = rest[prefix.Length..]; break; }
 
         if (rest.StartsWith("CustomJacket_", StringComparison.Ordinal) ||

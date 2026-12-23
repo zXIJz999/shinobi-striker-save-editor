@@ -294,6 +294,33 @@ public sealed class GameNames
         return (min, max);
     }
 
+    /// <summary>
+    /// All flag keys that should exist for every item in names.tsv.
+    /// Generates ID_Flag_Acquisition_ and ID_Flag_Open_ for every flaggable item family.
+    /// </summary>
+    public HashSet<string> AllExpectedFlags()
+    {
+        var flags = new HashSet<string>(StringComparer.Ordinal);
+        string[] flaggableTables =
+        {
+            "DT_CustomJacket", "DT_CustomPants", "DT_CustomAccessories", "DT_CustomFacePaint",
+            "DT_CustomHair", "DT_CustomForehead", "DT_NinjaWeaponData", "DT_WeaponData",
+            "DT_NinjutsuData", "DT_Nickname", "DT_MasterData", "DT_DlcMasterAnnouncement", "DT_RoleData",
+        };
+        foreach (var table in flaggableTables)
+        {
+            if (!_byTable.TryGetValue(table, out var list)) continue;
+            foreach (var item in list)
+            {
+                if (!item.Id.StartsWith("ID_", StringComparison.Ordinal)) continue;
+                string rest = item.Id["ID_".Length..];
+                flags.Add("ID_Flag_Acquisition_" + rest);
+                flags.Add("ID_Flag_Open_" + rest);
+            }
+        }
+        return flags;
+    }
+
     // ---- flags --------------------------------------------------------------
 
     private static readonly (string prefix, string group)[] FlagGroups =

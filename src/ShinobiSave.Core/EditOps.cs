@@ -69,16 +69,24 @@ public static class EditOps
 
         if (flags != null)
         {
+            var existing = new HashSet<string>(StringComparer.Ordinal);
             for (int i = 0; i < flags.Entries.Count; i++)
             {
-                if (flags.Entries[i].Value is true) continue;
                 string key = Text(flags.Entries[i].Key);
+                existing.Add(key);
+                if (flags.Entries[i].Value is true) continue;
                 if (key.StartsWith("ID_Flag_Acquisition_", StringComparison.Ordinal) ||
                     key.StartsWith("ID_Flag_Open_", StringComparison.Ordinal) ||
                     key.StartsWith("ID_Flag_DLC_", StringComparison.Ordinal))
                 {
                     if (SetMapValue(flags, i, true)) flagsSet++;
                 }
+            }
+            foreach (var key in names.AllExpectedFlags())
+            {
+                if (existing.Contains(key)) continue;
+                flags.Entries.Add(new KeyValuePair<object?, object?>((object)key, (object)true));
+                flagsSet++;
             }
         }
 

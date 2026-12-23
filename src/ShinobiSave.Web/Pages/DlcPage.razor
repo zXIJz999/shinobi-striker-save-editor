@@ -1,7 +1,7 @@
 <div class="columns">
     <div class="form wide">
         <h2>Unlock content</h2>
-        <p class="note">Pick what to unlock then hit the button. All boxes are checked by default. DLC content needs the matching DLC installed in game.</p>
+        <p class="note">Pick what to unlock then hit the button. DLC content needs the matching DLC installed in game.</p>
 
         <h3>Cosmetics</h3>
         <div class="unlock-list">
@@ -18,8 +18,24 @@
         <h3>Masters</h3>
         <div class="unlock-list">
             <label class="check"><input type="checkbox" checked="@_cats.HasFlag(UnlockCategory.Masters)" @onchange="e => Toggle(UnlockCategory.Masters, (bool)e.Value!)" /> Base game masters</label>
-            <label class="check"><input type="checkbox" checked="@_cats.HasFlag(UnlockCategory.DlcMasters)" @onchange="e => Toggle(UnlockCategory.DlcMasters, (bool)e.Value!)" /> DLC masters (Season 1–10)</label>
-            <label class="check"><input type="checkbox" checked="@_cats.HasFlag(UnlockCategory.Lessons)" @onchange="e => Toggle(UnlockCategory.Lessons, (bool)e.Value!)" /> Master lessons &amp; advanced training</label>
+            <label class="check"><input type="checkbox" checked="@_cats.HasFlag(UnlockCategory.Lessons)" @onchange="e => Toggle(UnlockCategory.Lessons, (bool)e.Value!)" /> Lessons &amp; advanced training</label>
+        </div>
+
+        <h3>DLC seasons</h3>
+        <p class="note">Pick individual seasons or use All / None. Each season adds its masters, lessons, and progression.</p>
+        <div class="unlock-list">
+            @for (int s = 1; s <= 10; s++)
+            {
+                var season = s;
+                <label class="check">
+                    <input type="checkbox" checked="@_seasons.Contains(season)" @onchange="e => ToggleSeason(season, (bool)e.Value!)" />
+                    Season @season@(season == 1 ? " (Jiraiya, Hiruzen, Orochimaru, Tobirama, Hashirama, Minato, Tsunade, Obito, Madara)" : "")
+                </label>
+            }
+        </div>
+        <div class="unlock-actions">
+            <button @onclick="AllSeasons">All seasons</button>
+            <button @onclick="NoSeasons">No seasons</button>
         </div>
 
         <h3>Other</h3>
@@ -41,23 +57,52 @@
     [CascadingParameter] public EditorState S { get; set; } = default!;
 
     private UnlockCategory _cats = UnlockCategory.All;
+    private HashSet<int> _seasons = new(Enumerable.Range(1, 10));
 
     private void Toggle(UnlockCategory cat, bool on)
     {
         if (on) _cats |= cat; else _cats &= ~cat;
     }
 
-    private void SelectAll() => _cats = UnlockCategory.All;
-    private void SelectNone() => _cats = UnlockCategory.None;
+    private void ToggleSeason(int s, bool on)
+    {
+        if (on) _seasons.Add(s); else _seasons.Remove(s);
+        _cats = _seasons.Count > 0 ? _cats | UnlockCategory.DlcMasters : _cats & ~UnlockCategory.DlcMasters;
+    }
+
+    private void AllSeasons()
+    {
+        _seasons = new(Enumerable.Range(1, 10));
+        _cats |= UnlockCategory.DlcMasters;
+    }
+
+    private void NoSeasons()
+    {
+        _seasons.Clear();
+        _cats &= ~UnlockCategory.DlcMasters;
+    }
+
+    private void SelectAll()
+    {
+        _cats = UnlockCategory.All;
+        AllSeasons();
+    }
+
+    private void SelectNone()
+    {
+        _cats = UnlockCategory.None;
+        _seasons.Clear();
+    }
 
     private void DoUnlock()
     {
-        if (_cats == UnlockCategory.None) { S.Log("Nothing selected."); return; }
+        if (_cats == UnlockCategory.None && _seasons.Count == 0) { S.Log("Nothing selected."); return; }
         var flags = S.Save!.Map("m_gameFlags");
         var counters = S.Save!.Map("m_gameCounters");
-        S.Ask("This will unlock the selected categories. DLC content needs the DLC installed to work in game. Continue?", () =>
+        var seasonFilter = _seasons.Count == 10 ? null : _seasons;
+        S.Ask("Unlock selected categories? DLC needs the DLC installed to work in game.", () =>
         {
-            var (f, i, c) = EditOps.UnlockAll(S.Names, flags, counters, S.Save!.Items, _cats);
+            var (f, i, c) = EditOps.UnlockAll(S.Names, flags, counters, S.Save!.Items, _cats, seasonFilter);
             if (f + i + c == 0) { S.Log("Selected categories are already unlocked."); return; }
             S.MarkDirty();
             S.Log($"Unlocked: {f} flags, {i} items added, {c} counters maxed.");

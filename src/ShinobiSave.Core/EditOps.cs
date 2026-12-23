@@ -71,9 +71,25 @@ public static class EditOps
     /// <summary>DLC weapons and ninja tools (the item box kinds the tables mark as DLC).</summary>
     public static List<NameEntry> DlcItems(GameNames names) => AllItems(names).Where(e => names.IsDlc(e.Id)).ToList();
 
+    public static int MasterSeason(string id)
+    {
+        string s = id.StartsWith("ID_Master_", StringComparison.Ordinal) ? id["ID_Master_".Length..] : id;
+        if (s.StartsWith("Master_", StringComparison.Ordinal)) s = s["Master_".Length..];
+        if (s.Length >= 2 && s[0] == 'D' && char.IsDigit(s[1]))
+        {
+            int end = 1;
+            while (end < s.Length && char.IsDigit(s[end])) end++;
+            if (int.TryParse(s.AsSpan(1, end - 1), out int n))
+                return n < 10 ? n : n / 10;
+        }
+        if (s is "Jiraiya" or "Hiruzen" or "Orochimaru" or "Tobirama" or "Hashirama" or "Minato" or "Tsunade" or "Obito" or "Madara")
+            return 1;
+        return 0;
+    }
+
     public static (int flagsSet, int itemsAdded, int countersSet) UnlockAll(
         GameNames names, GvasMap? flags, GvasMap? counters, List<InventoryItem>? items,
-        UnlockCategory cats = UnlockCategory.All)
+        UnlockCategory cats = UnlockCategory.All, HashSet<int>? seasons = null)
     {
         int flagsSet = 0, itemsAdded = 0, countersSet = 0;
 
@@ -85,13 +101,13 @@ public static class EditOps
                 string key = Text(flags.Entries[i].Key);
                 existing.Add(key);
                 if (flags.Entries[i].Value is true) continue;
-                if (!FlagMatchesCategory(key, cats)) continue;
+                if (!FlagMatchesCategory(key, cats, seasons)) continue;
                 if (SetMapValue(flags, i, true)) flagsSet++;
             }
             foreach (var key in names.AllExpectedFlags())
             {
                 if (existing.Contains(key)) continue;
-                if (!FlagMatchesCategory(key, cats)) continue;
+                if (!FlagMatchesCategory(key, cats, seasons)) continue;
                 flags.Entries.Add(new KeyValuePair<object?, object?>((object)key, (object)true));
                 flagsSet++;
             }
@@ -132,9 +148,9 @@ public static class EditOps
         return (flagsSet, itemsAdded, countersSet);
     }
 
-    static bool FlagMatchesCategory(string key, UnlockCategory cats)
+    static bool FlagMatchesCategory(string key, UnlockCategory cats, HashSet<int>? seasons)
     {
-        if (cats == UnlockCategory.All) return
+        if (cats == UnlockCategory.All && seasons == null) return
             key.StartsWith("ID_Flag_Acquisition_", StringComparison.Ordinal) ||
             key.StartsWith("ID_Flag_Open_", StringComparison.Ordinal) ||
             key.StartsWith("ID_Flag_DLC_", StringComparison.Ordinal) ||
@@ -166,19 +182,35 @@ public static class EditOps
         if (rest.StartsWith("Role_", StringComparison.Ordinal))
             return cats.HasFlag(UnlockCategory.Roles);
 
-        if (rest.StartsWith("DLC_Master_", StringComparison.Ordinal) ||
-            rest.StartsWith("Gat_Reward_", StringComparison.Ordinal))
+        if (rest.StartsWith("DLC_Master_", StringComparison.Ordinal))
+        {
+            if (!cats.HasFlag(UnlockCategory.DlcMasters)) return false;
+            return seasons == null || seasons.Contains(MasterSeason(rest["DLC_".Length..]));
+        }
+
+        if (rest.StartsWith("Gat_Reward_", StringComparison.Ordinal))
             return cats.HasFlag(UnlockCategory.DlcMasters);
 
         if (rest.StartsWith("Master_", StringComparison.Ordinal))
         {
-            if (key.Contains("_D") && char.IsDigit(key[key.Length - 1]))
-                return cats.HasFlag(UnlockCategory.DlcMasters);
+            int s = MasterSeason(rest);
+            if (s >= 1)
+            {
+                if (!cats.HasFlag(UnlockCategory.DlcMasters)) return false;
+                return seasons == null || seasons.Contains(s);
+            }
             return cats.HasFlag(UnlockCategory.Masters);
         }
 
-        if (rest.StartsWith("BASIC_", StringComparison.Ordinal) ||
-            rest.StartsWith("Advanced_", StringComparison.Ordinal))
+        if (rest.StartsWith("BASIC_", StringComparison.Ordinal))
+        {
+            if (!cats.HasFlag(UnlockCategory.Lessons)) return false;
+            int s = MasterSeason("ID_Master_" + rest["BASIC_".Length..].Split('_')[0]);
+            if (s >= 1 && seasons != null) return seasons.Contains(s);
+            return true;
+        }
+
+        if (rest.StartsWith("Advanced_", StringComparison.Ordinal))
             return cats.HasFlag(UnlockCategory.Lessons);
 
         if (rest.StartsWith("ML_", StringComparison.Ordinal) ||

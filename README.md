@@ -47,13 +47,14 @@ Nothing to install, Windows 10 or 11, 64-bit.
 
 ## How to use it
 
-1. Export your Shinobi Striker save from the PS4 and **decrypt it** with your save tool.
+1. Export your Shinobi Striker save and **decrypt it** with your save tool. PS4, Xbox and Steam
+   saves all work (`Customize_v002.sav`).
 2. Run `ShinobiStrikerSaveEditor.exe`, click **Open a file...** and pick
    `Customize_v002.sav`.
 3. Change what you want (see the pages below).
 4. Click **Save**. Your old save is kept next to the new one as
    `Customize_v002.sav.<date-time>.bak`.
-5. **Re-encrypt** the save with your save tool and import it back to the PS4.
+5. **Re-encrypt** the save with your save tool and import it back to your console.
 6. Start the game.
 
 To search a list, click it and start typing. For example, type `akatsuki` in the Top box.
@@ -102,7 +103,7 @@ overruled by the game's servers.
 **An item shows as a tidy code instead of a name.** The game has no text for it (some colours
 and unused entries). It still works.
 
-**Does it work on Xbox or Switch saves?** Not tested. PS4 is the target.
+**Does it work on Xbox saves?** Yes. Xbox and Steam saves use the same format and are fully supported.
 
 **Will it decrypt my PS4 save?** No. Decrypt and re-encrypt it with your own save tools.
 

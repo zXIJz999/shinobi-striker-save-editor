@@ -1,9 +1,22 @@
 namespace ShinobiSave.Core;
 
-/// <summary>
-/// Every rule that decides what bytes an edit produces. The desktop editor and the web editor
-/// both call these, so the same edit gives the same file in either.
-/// </summary>
+[Flags]
+public enum UnlockCategory
+{
+    None       = 0,
+    Cosmetics  = 1,
+    Hair       = 2,
+    Weapons    = 4,
+    Masters    = 8,
+    DlcMasters = 16,
+    Nicknames  = 32,
+    Roles      = 64,
+    Lessons    = 128,
+    Items      = 256,
+    Counters   = 512,
+    All        = 0x3FF,
+}
+
 public static class EditOps
 {
     /// <summary>Longest player name the game accepts ("zXIJz*Modded*Sa"). Spaces are not allowed.</summary>
@@ -58,12 +71,9 @@ public static class EditOps
     /// <summary>DLC weapons and ninja tools (the item box kinds the tables mark as DLC).</summary>
     public static List<NameEntry> DlcItems(GameNames names) => AllItems(names).Where(e => names.IsDlc(e.Id)).ToList();
 
-    /// <summary>
-    /// One-click unlock: sets all ownership/unlock/DLC flags, adds every item, maxes master progress.
-    /// Works on whatever flags the save has; a save from a newer game version has flags for newer DLC.
-    /// </summary>
     public static (int flagsSet, int itemsAdded, int countersSet) UnlockAll(
-        GameNames names, GvasMap? flags, GvasMap? counters, List<InventoryItem>? items)
+        GameNames names, GvasMap? flags, GvasMap? counters, List<InventoryItem>? items,
+        UnlockCategory cats = UnlockCategory.All)
     {
         int flagsSet = 0, itemsAdded = 0, countersSet = 0;
 
@@ -75,32 +85,30 @@ public static class EditOps
                 string key = Text(flags.Entries[i].Key);
                 existing.Add(key);
                 if (flags.Entries[i].Value is true) continue;
-                if (key.StartsWith("ID_Flag_Acquisition_", StringComparison.Ordinal) ||
-                    key.StartsWith("ID_Flag_Open_", StringComparison.Ordinal) ||
-                    key.StartsWith("ID_Flag_DLC_", StringComparison.Ordinal))
-                {
-                    if (SetMapValue(flags, i, true)) flagsSet++;
-                }
+                if (!FlagMatchesCategory(key, cats)) continue;
+                if (SetMapValue(flags, i, true)) flagsSet++;
             }
             foreach (var key in names.AllExpectedFlags())
             {
                 if (existing.Contains(key)) continue;
+                if (!FlagMatchesCategory(key, cats)) continue;
                 flags.Entries.Add(new KeyValuePair<object?, object?>((object)key, (object)true));
                 flagsSet++;
             }
         }
 
-        if (items != null)
+        if (items != null && cats.HasFlag(UnlockCategory.Items))
         {
-            var all = AllItems(names);
-            foreach (var e in MissingItems(items, all))
+            var wanted = cats == UnlockCategory.All ? AllItems(names)
+                : AllItems(names).Where(e => ItemMatchesCategory(e.Id, cats)).ToList();
+            foreach (var e in MissingItems(items, wanted))
             {
                 if (!PutItem(items, names, e.Id)) break;
                 itemsAdded++;
             }
         }
 
-        if (counters != null)
+        if (counters != null && cats.HasFlag(UnlockCategory.Counters))
         {
             for (int i = 0; i < counters.Entries.Count; i++)
             {
@@ -122,6 +130,75 @@ public static class EditOps
         }
 
         return (flagsSet, itemsAdded, countersSet);
+    }
+
+    static bool FlagMatchesCategory(string key, UnlockCategory cats)
+    {
+        if (cats == UnlockCategory.All) return
+            key.StartsWith("ID_Flag_Acquisition_", StringComparison.Ordinal) ||
+            key.StartsWith("ID_Flag_Open_", StringComparison.Ordinal) ||
+            key.StartsWith("ID_Flag_DLC_", StringComparison.Ordinal) ||
+            key.StartsWith("ID_Flag_BASIC_", StringComparison.Ordinal) ||
+            key.StartsWith("ID_Flag_Advanced_", StringComparison.Ordinal) ||
+            key.StartsWith("ID_Flag_Master_", StringComparison.Ordinal) ||
+            key.StartsWith("ID_Flag_Gat_Reward_", StringComparison.Ordinal);
+
+        string rest = key.StartsWith("ID_Flag_", StringComparison.Ordinal) ? key["ID_Flag_".Length..] : key;
+        foreach (var (prefix, _) in new[] { ("Acquisition_", ""), ("Open_", "") })
+            if (rest.StartsWith(prefix, StringComparison.Ordinal)) { rest = rest[prefix.Length..]; break; }
+
+        if (rest.StartsWith("CustomJacket_", StringComparison.Ordinal) ||
+            rest.StartsWith("CustomPants_", StringComparison.Ordinal) ||
+            rest.StartsWith("CustomAccessory_", StringComparison.Ordinal) ||
+            rest.StartsWith("CustomFacePaint_", StringComparison.Ordinal))
+            return cats.HasFlag(UnlockCategory.Cosmetics);
+
+        if (rest.StartsWith("CustomHair_", StringComparison.Ordinal) ||
+            rest.StartsWith("CustomForehead_", StringComparison.Ordinal))
+            return cats.HasFlag(UnlockCategory.Hair);
+
+        if (rest.StartsWith("Weapon_", StringComparison.Ordinal))
+            return cats.HasFlag(UnlockCategory.Weapons);
+
+        if (rest.StartsWith("Nickname_", StringComparison.Ordinal))
+            return cats.HasFlag(UnlockCategory.Nicknames);
+
+        if (rest.StartsWith("Role_", StringComparison.Ordinal))
+            return cats.HasFlag(UnlockCategory.Roles);
+
+        if (rest.StartsWith("DLC_Master_", StringComparison.Ordinal) ||
+            rest.StartsWith("Gat_Reward_", StringComparison.Ordinal))
+            return cats.HasFlag(UnlockCategory.DlcMasters);
+
+        if (rest.StartsWith("Master_", StringComparison.Ordinal))
+        {
+            if (key.Contains("_D") && char.IsDigit(key[key.Length - 1]))
+                return cats.HasFlag(UnlockCategory.DlcMasters);
+            return cats.HasFlag(UnlockCategory.Masters);
+        }
+
+        if (rest.StartsWith("BASIC_", StringComparison.Ordinal) ||
+            rest.StartsWith("Advanced_", StringComparison.Ordinal))
+            return cats.HasFlag(UnlockCategory.Lessons);
+
+        if (rest.StartsWith("ML_", StringComparison.Ordinal) ||
+            rest.StartsWith("Mission_", StringComparison.Ordinal))
+            return cats.HasFlag(UnlockCategory.Masters);
+
+        return false;
+    }
+
+    static bool ItemMatchesCategory(string id, UnlockCategory cats)
+    {
+        if (id.StartsWith("ID_CustomJacket_", StringComparison.Ordinal) ||
+            id.StartsWith("ID_CustomPants_", StringComparison.Ordinal) ||
+            id.StartsWith("ID_CustomAccessory_", StringComparison.Ordinal) ||
+            id.StartsWith("ID_CustomFacePaint_", StringComparison.Ordinal))
+            return cats.HasFlag(UnlockCategory.Cosmetics);
+        if (id.StartsWith("ID_Weapon_", StringComparison.Ordinal) ||
+            id.StartsWith("ID_CustomParts_", StringComparison.Ordinal))
+            return cats.HasFlag(UnlockCategory.Weapons);
+        return false;
     }
 
     /// <summary>Items of <paramref name="wanted"/> that the item box does not hold yet.</summary>

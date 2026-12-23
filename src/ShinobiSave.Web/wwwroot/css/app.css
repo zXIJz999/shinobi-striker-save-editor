@@ -53,6 +53,12 @@ button, .file-button {
 button:hover:not(:disabled), .file-button:hover { border-color: var(--accent); }
 button:disabled { opacity: .45; cursor: default; }
 button.primary { background: var(--accent); border-color: var(--accent); color: #0d1b2a; font-weight: 700; }
+button.secondary { background: transparent; border-color: var(--line); color: var(--dim); padding: 6px 12px; min-height: 30px; font-size: 13px; }
+button.secondary:hover { color: var(--text); }
+
+.unlock-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; margin-bottom: 12px; }
+.unlock-grid label.check { display: flex; align-items: center; gap: 6px; cursor: pointer; padding: 4px 0; }
+.unlock-grid input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; }
 .file-button input[type=file] { display: none; }
 
 input[type=text], input[type=number], select {

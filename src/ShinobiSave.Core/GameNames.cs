@@ -294,20 +294,22 @@ public sealed class GameNames
         return (min, max);
     }
 
-    /// <summary>
-    /// All flag keys that should exist for every item in names.tsv.
-    /// Generates ID_Flag_Acquisition_ and ID_Flag_Open_ for every flaggable item family.
-    /// </summary>
     public HashSet<string> AllExpectedFlags()
     {
         var flags = new HashSet<string>(StringComparer.Ordinal);
-        string[] flaggableTables =
+
+        string[] acqAndOpen =
         {
-            "DT_CustomJacket", "DT_CustomPants", "DT_CustomAccessories", "DT_CustomFacePaint",
-            "DT_CustomHair", "DT_CustomForehead", "DT_NinjaWeaponData", "DT_WeaponData",
-            "DT_NinjutsuData", "DT_Nickname", "DT_MasterData", "DT_DlcMasterAnnouncement", "DT_RoleData",
+            "DT_CustomJacket", "DT_CustomPants", "DT_CustomAccessories",
+            "DT_CustomFacePaint", "DT_WeaponData",
         };
-        foreach (var table in flaggableTables)
+        string[] openOnly =
+        {
+            "DT_CustomHair", "DT_CustomForehead", "DT_Nickname",
+            "DT_MasterData", "DT_RoleData",
+        };
+
+        foreach (var table in acqAndOpen)
         {
             if (!_byTable.TryGetValue(table, out var list)) continue;
             foreach (var item in list)
@@ -318,6 +320,41 @@ public sealed class GameNames
                 flags.Add("ID_Flag_Open_" + rest);
             }
         }
+        foreach (var table in openOnly)
+        {
+            if (!_byTable.TryGetValue(table, out var list)) continue;
+            foreach (var item in list)
+            {
+                if (!item.Id.StartsWith("ID_", StringComparison.Ordinal)) continue;
+                flags.Add("ID_Flag_Open_" + item.Id["ID_".Length..]);
+            }
+        }
+
+        var masterNames = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var table in new[] { "DT_MasterData", "DT_DlcMasterAnnouncement" })
+        {
+            if (!_byTable.TryGetValue(table, out var list)) continue;
+            foreach (var item in list)
+            {
+                string shortName = item.Id.StartsWith("ID_Master_", StringComparison.Ordinal)
+                    ? item.Id["ID_Master_".Length..] : item.Id;
+                masterNames.Add(shortName);
+                flags.Add("ID_Flag_Master_" + shortName);
+                if (table == "DT_DlcMasterAnnouncement")
+                    flags.Add("ID_Flag_DLC_Master_" + shortName);
+            }
+        }
+        foreach (var name in masterNames)
+            for (int i = 1; i <= 4; i++)
+                flags.Add($"ID_Flag_BASIC_{name}_{i:D2}");
+
+        foreach (var role in new[] { "Attack", "Defend", "Heal", "Shoot" })
+            for (int i = 1; i <= 3; i++)
+                flags.Add($"ID_Flag_Advanced_{role}_{i:D2}");
+
+        for (int i = 1; i <= 10; i++)
+            flags.Add("ID_Flag_Gat_Reward_DLC_" + i);
+
         return flags;
     }
 
@@ -353,6 +390,8 @@ public sealed class GameNames
         }
         if (rest.StartsWith("BASIC_", StringComparison.Ordinal)) return ("Master lessons", what, "Lesson: " + Prettify(rest[6..]));
         if (rest.StartsWith("DLC_", StringComparison.Ordinal)) return ("DLC", what, Prettify(rest[4..]));
+        if (rest.StartsWith("Advanced_", StringComparison.Ordinal)) return ("Advanced lessons", what, Prettify(rest[9..]));
+        if (rest.StartsWith("Gat_Reward_", StringComparison.Ordinal)) return ("Rewards", what, "DLC reward " + rest[11..]);
         return ("Other", what, Prettify(rest));
     }
 }

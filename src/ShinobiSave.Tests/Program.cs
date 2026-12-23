@@ -131,7 +131,28 @@ try
         Check(after.ToBytes().AsSpan().SequenceEqual(original), "removing it restores the original bytes");
     }
 
-    // 4. Friendly names.
+    // 4. UnlockAll with flag injection.
+    {
+        string path = Copy(@"backup\Customize_v002.sav");
+        var save = ShinobiSaveFile.Load(path);
+        var names = GameNames.Load();
+        var flagMap = save.Map("m_gameFlags")!;
+        var counterMap = save.Map("m_gameCounters")!;
+        int flagsBefore = flagMap.Entries.Count;
+        var (flagsSet, itemsAdded, countersSet) = EditOps.UnlockAll(names, flagMap, counterMap, save.Items);
+        Check(flagsSet > 0, $"UnlockAll set {flagsSet} flags (fresh save)");
+        Check(flagMap.Entries.Count > flagsBefore, $"flag count grew from {flagsBefore} to {flagMap.Entries.Count}");
+        Check(flagMap.Entries.Any(e => (string?)e.Key == "ID_Flag_DLC_Master_D51"), "DLC flag for Season 10 master injected");
+        Check(flagMap.Entries.Any(e => (string?)e.Key == "ID_Flag_BASIC_D31_01"), "BASIC lesson flag for DLC master injected");
+        Check(flagMap.Entries.Any(e => (string?)e.Key == "ID_Flag_Master_D31"), "master progression flag injected");
+        Check(flagMap.Entries.Any(e => (string?)e.Key == "ID_Flag_Advanced_Attack_01"), "advanced lesson flag injected");
+        Check(flagMap.Entries.Any(e => (string?)e.Key == "ID_Flag_Gat_Reward_DLC_1"), "gacha reward flag injected");
+
+        var (f2, _, _) = EditOps.UnlockAll(names, flagMap, counterMap, save.Items);
+        Check(f2 == 0, "idempotent: second run sets 0 new flags");
+    }
+
+    // 5. Friendly names.
     {
         var names = GameNames.Load();
         Check(names.Count > 8000, "name table is embedded");

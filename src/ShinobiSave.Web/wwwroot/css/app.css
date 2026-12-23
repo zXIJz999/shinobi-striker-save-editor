@@ -56,9 +56,13 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 button.secondary { background: transparent; border-color: var(--line); color: var(--dim); padding: 6px 12px; min-height: 30px; font-size: 13px; }
 button.secondary:hover { color: var(--text); }
 
-.unlock-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; margin-bottom: 12px; }
-.unlock-grid label.check { display: flex; align-items: center; gap: 6px; cursor: pointer; padding: 4px 0; }
-.unlock-grid input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; }
+.unlock-list { margin: 0 0 16px; }
+.unlock-list label.check { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.unlock-list label.check:last-child { border-bottom: none; }
+.unlock-list input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; flex-shrink: 0; }
+.unlock-actions { display: flex; gap: 8px; margin-top: 8px; }
+.form.wide { max-width: 520px; }
+.form.wide h3 { color: var(--accent); font-size: 13px; text-transform: uppercase; letter-spacing: .5px; margin: 16px 0 4px; }
 .file-button input[type=file] { display: none; }
 
 input[type=text], input[type=number], select {

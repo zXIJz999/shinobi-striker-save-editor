@@ -1,0 +1,66 @@
+<div class="columns">
+    <div class="form wide">
+        <h2>Unlock content</h2>
+        <p class="note">Pick what to unlock then hit the button. All boxes are checked by default. DLC content needs the matching DLC installed in game.</p>
+
+        <h3>Cosmetics</h3>
+        <div class="unlock-list">
+            <label class="check"><input type="checkbox" checked="@_cats.HasFlag(UnlockCategory.Cosmetics)" @onchange="e => Toggle(UnlockCategory.Cosmetics, (bool)e.Value!)" /> Outfits (tops, bottoms, accessories, face paint)</label>
+            <label class="check"><input type="checkbox" checked="@_cats.HasFlag(UnlockCategory.Hair)" @onchange="e => Toggle(UnlockCategory.Hair, (bool)e.Value!)" /> Hairstyles &amp; headbands</label>
+        </div>
+
+        <h3>Combat</h3>
+        <div class="unlock-list">
+            <label class="check"><input type="checkbox" checked="@_cats.HasFlag(UnlockCategory.Weapons)" @onchange="e => Toggle(UnlockCategory.Weapons, (bool)e.Value!)" /> Weapons &amp; ninja tools</label>
+            <label class="check"><input type="checkbox" checked="@_cats.HasFlag(UnlockCategory.Roles)" @onchange="e => Toggle(UnlockCategory.Roles, (bool)e.Value!)" /> Roles</label>
+        </div>
+
+        <h3>Masters</h3>
+        <div class="unlock-list">
+            <label class="check"><input type="checkbox" checked="@_cats.HasFlag(UnlockCategory.Masters)" @onchange="e => Toggle(UnlockCategory.Masters, (bool)e.Value!)" /> Base game masters</label>
+            <label class="check"><input type="checkbox" checked="@_cats.HasFlag(UnlockCategory.DlcMasters)" @onchange="e => Toggle(UnlockCategory.DlcMasters, (bool)e.Value!)" /> DLC masters (Season 1–10)</label>
+            <label class="check"><input type="checkbox" checked="@_cats.HasFlag(UnlockCategory.Lessons)" @onchange="e => Toggle(UnlockCategory.Lessons, (bool)e.Value!)" /> Master lessons &amp; advanced training</label>
+        </div>
+
+        <h3>Other</h3>
+        <div class="unlock-list">
+            <label class="check"><input type="checkbox" checked="@_cats.HasFlag(UnlockCategory.Nicknames)" @onchange="e => Toggle(UnlockCategory.Nicknames, (bool)e.Value!)" /> Titles / nicknames</label>
+            <label class="check"><input type="checkbox" checked="@_cats.HasFlag(UnlockCategory.Items)" @onchange="e => Toggle(UnlockCategory.Items, (bool)e.Value!)" /> Add missing items to inventory</label>
+            <label class="check"><input type="checkbox" checked="@_cats.HasFlag(UnlockCategory.Counters)" @onchange="e => Toggle(UnlockCategory.Counters, (bool)e.Value!)" /> Max money, XP &amp; master ranks</label>
+        </div>
+
+        <div class="unlock-actions">
+            <button class="primary" @onclick="DoUnlock">Unlock selected</button>
+            <button @onclick="SelectAll">Select all</button>
+            <button @onclick="SelectNone">Clear all</button>
+        </div>
+    </div>
+</div>
+
+@code {
+    [CascadingParameter] public EditorState S { get; set; } = default!;
+
+    private UnlockCategory _cats = UnlockCategory.All;
+
+    private void Toggle(UnlockCategory cat, bool on)
+    {
+        if (on) _cats |= cat; else _cats &= ~cat;
+    }
+
+    private void SelectAll() => _cats = UnlockCategory.All;
+    private void SelectNone() => _cats = UnlockCategory.None;
+
+    private void DoUnlock()
+    {
+        if (_cats == UnlockCategory.None) { S.Log("Nothing selected."); return; }
+        var flags = S.Save!.Map("m_gameFlags");
+        var counters = S.Save!.Map("m_gameCounters");
+        S.Ask("This will unlock the selected categories. DLC content needs the DLC installed to work in game. Continue?", () =>
+        {
+            var (f, i, c) = EditOps.UnlockAll(S.Names, flags, counters, S.Save!.Items, _cats);
+            if (f + i + c == 0) { S.Log("Selected categories are already unlocked."); return; }
+            S.MarkDirty();
+            S.Log($"Unlocked: {f} flags, {i} items added, {c} counters maxed.");
+        });
+    }
+}

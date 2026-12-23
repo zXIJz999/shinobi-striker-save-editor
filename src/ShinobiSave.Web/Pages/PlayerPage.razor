@@ -46,19 +46,7 @@
             <p class="note">"Max" sets the highest amount the game allows. Master progress, wins and the rest are on the Stats page.</p>
         }
 
-        <h2>Unlock content</h2>
-        <div class="unlock-grid">
-            @foreach (var (cat, label) in UnlockOptions)
-            {
-                <label class="check"><input type="checkbox" checked="@_cats.HasFlag(cat)" @onchange="e => ToggleCat(cat, (bool)e.Value!)" /> @label</label>
-            }
-        </div>
-        <div class="row" style="gap:8px">
-            <button @onclick="DoUnlock">Unlock selected</button>
-            <button class="secondary" @onclick="SelectAll">Select all</button>
-            <button class="secondary" @onclick="SelectNone">Clear</button>
-        </div>
-        <p class="note">Pick what to unlock. DLC content needs the matching DLC installed in game.</p>
+        <p class="note">Use the <strong>DLC</strong> tab to unlock content (cosmetics, weapons, masters, DLC).</p>
     </div>
 </div>
 
@@ -82,40 +70,4 @@
         if (EditOps.SetMapValue(Counters!, index, (int)Math.Clamp(n, min, max))) S.MarkDirty();
     }
 
-    private static readonly (UnlockCategory cat, string label)[] UnlockOptions =
-    {
-        (UnlockCategory.Cosmetics,  "Outfits (tops, bottoms, accessories, face paint)"),
-        (UnlockCategory.Hair,       "Hairstyles & headbands"),
-        (UnlockCategory.Weapons,    "Weapons & ninja tools"),
-        (UnlockCategory.Masters,    "Masters (base game)"),
-        (UnlockCategory.DlcMasters, "DLC masters (Season 1-10)"),
-        (UnlockCategory.Nicknames,  "Titles / nicknames"),
-        (UnlockCategory.Roles,      "Roles"),
-        (UnlockCategory.Lessons,    "Master lessons & advanced training"),
-        (UnlockCategory.Items,      "Add missing items to inventory"),
-        (UnlockCategory.Counters,   "Max money, XP & master ranks"),
-    };
-
-    private UnlockCategory _cats = UnlockCategory.All;
-
-    private void ToggleCat(UnlockCategory cat, bool on)
-    {
-        if (on) _cats |= cat; else _cats &= ~cat;
-    }
-
-    private void SelectAll() => _cats = UnlockCategory.All;
-    private void SelectNone() => _cats = UnlockCategory.None;
-
-    private void DoUnlock()
-    {
-        if (_cats == UnlockCategory.None) { S.Log("Nothing selected."); return; }
-        var flags = S.Save!.Map("m_gameFlags");
-        S.Ask("This will unlock the selected categories. DLC content needs the DLC installed to work in game. Continue?", () =>
-        {
-            var (f, i, c) = EditOps.UnlockAll(S.Names, flags, Counters, S.Save!.Items, _cats);
-            if (f + i + c == 0) { S.Log("Selected categories are already unlocked."); return; }
-            S.MarkDirty();
-            S.Log($"Unlocked: {f} flags, {i} items added, {c} master counters maxed.");
-        });
-    }
 }

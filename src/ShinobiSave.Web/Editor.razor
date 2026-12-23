@@ -34,6 +34,7 @@
                 case "Character": <CharacterPage />; break;
                 case "Loadouts": <LoadoutsPage />; break;
                 case "Items": <ItemsPage />; break;
+                case "DLC": <DlcPage />; break;
                 case "Unlocks":
                     <MapPage MapName="m_gameFlags" OnOff="true" ValueCaption="On"
                              Note="Everything the game marks as owned, unlocked or viewed. Pick a group, then switch things on or off." />
@@ -74,7 +75,7 @@
     private bool _lastDirty;
 
     private IEnumerable<string> Tabs => S.Save == null ? new[] { "Start", "About" }
-        : S.Save.Kind == ShinobiSaveKind.Customize ? new[] { "Player", "Character", "Loadouts", "Items", "Unlocks", "Stats", "Advanced", "About" }
+        : S.Save.Kind == ShinobiSaveKind.Customize ? new[] { "Player", "Character", "Loadouts", "Items", "DLC", "Unlocks", "Stats", "Advanced", "About" }
         : S.Save.Kind == ShinobiSaveKind.System ? new[] { "Settings", "Advanced", "About" }
         : new[] { "Advanced", "About" };
 
